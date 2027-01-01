@@ -205,9 +205,12 @@ class AssociativeMemory:
         key = _scope(user, context, cue)
         events = self.state["events"]
         cursor = self.state["cursor"]
-        if mode in ("combined", "consolidated"):
+        if mode == "combined":
+            view = {key: self._all_associations.get(key, [])}
+            remaining = ()
+        elif mode == "consolidated":
             view = {key: copy.deepcopy(self.state["associations"].get(key, []))}
-            remaining = events[cursor:] if mode == "combined" else ()
+            remaining = ()
         else:
             view = {}
             remaining = events if mode == "archive" else events[-working_limit:]
