@@ -1,5 +1,10 @@
 # Velisaria · change history
 
+## Unreleased · combined associative recall
+
+- Reuse the already maintained current evidence index instead of scanning unrelated pending events during combined recall; preserve exact scope, evidence order, conflicts, corrections and output shape.
+- Keep the standalone and bundled learner changes in parity and add an isolated regression for scan count, restart and result mutation. See [developer notes](DEV_NOTES.md#combined-recall-reuse-the-validated-live-evidence-index--1-january-2027); no new storage schema or stable release.
+
 ## Unreleased · one-file larger monolith and inline developer guide
 
 - Include the learner and snapshot/runtime definitions directly in `velisara_monolith_final_fixed_empathy.py`, making that one script sufficient to copy and run the larger headless program.

@@ -1,5 +1,15 @@
 # Velisaria · developer notes
 
+## Combined recall: reuse the validated live evidence index · 1 January 2027
+
+**Goal:** remove redundant replay of unrelated pending observations during combined recall. The constructor and observe already maintain the complete current scoped evidence table in memory; combined recall previously rebuilt that view from the consolidated prefix and every pending event.
+
+**Decision:** read the existing live index for combined mode only, without modifying it. Preserve all returned fields, evidence order, conflicts, hypotheses, correction semantics, scope normalization, consolidation/archive/working modes, and the persistent schema. Do not truncate factual answers or substitute full-text search for exact associative semantics. No new dependency or index is introduced.
+
+**Validation and integration:** draft candidate, not integrated or released. Native CPython 3.13.5 comparison on the standalone learner from base 2ac97845f081055fab2e07114c66da6b4a643a9b: 34,560 complete recall-result comparisons against the predecessor across 2,880 synthetic events, all equal; the targeted test fails on the predecessor (304 scope computations) and passes on the candidate (one). At 10,000 unrelated pending events the isolated call computes 10,003 scopes before and one after. Both maintained learner copies receive the same source change. Full application, bundled execution, hosted tests, independent review and device performance remain unverified. Timing of isolated recall is not a claim about state loading, persistence, full turns or arbitrary workloads.
+
+**Next:** run the existing hosted suite including bundled learner parity and the new regression; obtain review of the read-only live-index invariant, especially staged failure/reload paths, before integration. No owner-data migration.
+
 ## Single-file consolidation and inline developer guide · 12 November 2026
 
 **Goal and scope:** Dylan requested one main script and developer text throughout it explaining how the larger program functions and suggesting upgrades. The larger monolith now includes its learner and snapshot/runtime implementation as readable Python definitions. Copying `velisara_monolith_final_fixed_empathy.py` alone is sufficient for the standard-library headless core, sourced learning, and save/restart. The original symbolic organs, evidence semantics, state format, and repository history remain the basis of the work.
