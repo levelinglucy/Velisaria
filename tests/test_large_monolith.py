@@ -412,6 +412,47 @@ class LargeLearningAndStepTests(unittest.TestCase):
             self.assertEqual(recalled["recall"]["answer"], "choose left")
             self.assertEqual(restarted.learner.state["events"], raw)
 
+    def test_failed_staged_correction_restores_bundled_live_recall(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "learning.json"
+            engine = module().Velisara(state_file=str(path), seed=53, learning=True)
+            engine.learning_command(observation())
+            engine.learning_command({"op": "sleep", "max_events": 1})
+            request = {"op": "recall", "user": "synthetic",
+                       "context": "routes", "cue": "blue lamp"}
+            correction = observation("corrected-right", op="correct",
+                                     answer="choose right",
+                                     supersedes=["observed-left"])
+            before = path.read_bytes()
+            before_state = copy.deepcopy(engine.learner.state)
+            before_recall = engine.learning_command(request)
+            seen = []
+
+            def fail_before_publication(owner):
+                # The staged learner is already installed here. Prove the
+                # candidate index really contains the correction before aborting.
+                seen.append(owner.learner.recall("synthetic", "routes", "blue lamp"))
+                raise OSError("synthetic pre-publication failure")
+
+            with mock.patch.object(type(engine), "save_state", new=fail_before_publication):
+                with self.assertRaisesRegex(OSError, "synthetic pre-publication failure"):
+                    engine.learning_command(correction)
+            self.assertEqual(len(seen), 1)
+            self.assertEqual(seen[0]["evidence_ids"], ["corrected-right"])
+            self.assertEqual(engine.learner.state, before_state)
+            self.assertEqual(engine.learning_command(request), before_recall)
+            self.assertEqual(path.read_bytes(), before)
+
+            # A failed event must not poison its explicit-ID retry.
+            self.assertTrue(engine.learning_command(correction)["created"])
+            after = engine.learning_command(request)
+            self.assertEqual(after["answer"], "choose right")
+            self.assertEqual(after["evidence_ids"], ["corrected-right"])
+            self.assertEqual(after, dict(engine.learning_command(
+                dict(request, mode="archive")), mode="combined"))
+            restarted = module().Velisara(state_file=str(path), learning=True)
+            self.assertEqual(restarted.learning_command(request), after)
+
     def test_invalid_step_namespace_is_rejected_before_live_changes(self):
         engine = module().Velisara(seed=59)
         before_memory = copy.deepcopy(engine.memory_manager.working_memory)
